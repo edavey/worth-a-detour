@@ -79,16 +79,23 @@ class PoiService
   def build_query(bounds)
     bbox = "#{bounds[:south]},#{bounds[:west]},#{bounds[:north]},#{bounds[:east]}"
 
-    category_queries = CATEGORIES.map do |cat|
-      "node[\"#{cat[:tag]}\"=\"#{cat[:value]}\"](#{bbox});"
+    # Query nodes, ways, and relations for each category
+    # Ways/relations capture POIs mapped as building outlines (castles, museums, etc.)
+    category_queries = CATEGORIES.flat_map do |cat|
+      [
+        "node[\"#{cat[:tag]}\"=\"#{cat[:value]}\"](#{bbox});",
+        "way[\"#{cat[:tag]}\"=\"#{cat[:value]}\"](#{bbox});",
+        "relation[\"#{cat[:tag]}\"=\"#{cat[:value]}\"](#{bbox});"
+      ]
     end.join("\n")
 
+    # 'out center body' returns centroid coordinates for ways/relations
     <<~OVERPASS
       [out:json][timeout:25];
       (
         #{category_queries}
       );
-      out body;
+      out center body;
     OVERPASS
   end
 
@@ -143,11 +150,18 @@ class PoiService
     pois = data["elements"].filter_map do |element|
       next unless element["tags"]&.key?("name")
 
+      # Nodes have lat/lon directly; ways/relations have them under 'center'
+      lat = element["lat"] || element.dig("center", "lat")
+      lon = element["lon"] || element.dig("center", "lon")
+
+      # Skip if we couldn't determine coordinates
+      next unless lat && lon
+
       {
         id: element["id"],
         name: element["tags"]["name"],
-        lat: element["lat"],
-        lon: element["lon"],
+        lat: lat,
+        lon: lon,
         category: extract_category(element["tags"]),
         osm_url: "https://www.openstreetmap.org/#{element['type']}/#{element['id']}"
       }

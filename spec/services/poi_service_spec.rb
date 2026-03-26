@@ -70,6 +70,49 @@ RSpec.describe PoiService do
       expect(castle[:osm_url]).to eq("https://www.openstreetmap.org/node/123456")
     end
 
+    context "when POIs are mapped as ways or relations" do
+      let(:overpass_response) do
+        {
+          "elements" => [
+            {
+              "type" => "way",
+              "id" => 350627267,
+              "center" => { "lat" => 51.644, "lon" => -2.6758 },
+              "tags" => {
+                "name" => "Chepstow Castle",
+                "historic" => "castle"
+              }
+            },
+            {
+              "type" => "relation",
+              "id" => 12126861,
+              "center" => { "lat" => 51.55, "lon" => -2.65 },
+              "tags" => {
+                "name" => "Old Sea Bank",
+                "historic" => "archaeological_site"
+              }
+            }
+          ]
+        }
+      end
+
+      it "extracts coordinates from center for ways" do
+        pois = service.fetch_pois(bounds)
+        castle = pois.find { |p| p[:name] == "Chepstow Castle" }
+
+        expect(castle).to include(lat: 51.644, lon: -2.6758)
+        expect(castle[:osm_url]).to eq("https://www.openstreetmap.org/way/350627267")
+      end
+
+      it "extracts coordinates from center for relations" do
+        pois = service.fetch_pois(bounds)
+        sea_bank = pois.find { |p| p[:name] == "Old Sea Bank" }
+
+        expect(sea_bank).to include(lat: 51.55, lon: -2.65)
+        expect(sea_bank[:osm_url]).to eq("https://www.openstreetmap.org/relation/12126861")
+      end
+    end
+
     it "caches results" do
       # Use memory store for this test
       allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
@@ -113,6 +156,21 @@ RSpec.describe PoiService do
       expect(query).to include('"historic"="monument"')
       expect(query).to include('"historic"="archaeological_site"')
       expect(query).to include('"tourism"="artwork"')
+    end
+
+    it "queries nodes, ways, and relations" do
+      query = service.send(:build_query, bounds)
+
+      # Check that we query all three types for at least one category
+      expect(query).to include('node["historic"="castle"]')
+      expect(query).to include('way["historic"="castle"]')
+      expect(query).to include('relation["historic"="castle"]')
+    end
+
+    it "uses 'out center body' to get centroids for ways/relations" do
+      query = service.send(:build_query, bounds)
+
+      expect(query).to include("out center body")
     end
 
     it "includes the bounding box" do
