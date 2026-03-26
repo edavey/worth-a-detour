@@ -19,7 +19,7 @@ RSpec.describe Route, type: :model do
       end
 
       it "extracts the name from GPX" do
-        expect(route.name).to eq("Severn Beach to")
+        expect(route.name).to eq("Severn Beach to Gloucester (via St Briavels and the \"Golden Triangle\")")
       end
 
       it "stores the original GPX data" do

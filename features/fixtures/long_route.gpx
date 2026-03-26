@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <gpx xmlns="http://www.topografix.com/GPX/1/0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.0" name="18_merged_gpx_files_2026-03-05T20:15:30.gpx" description="A merge of trackpoints and waypoints from 18 GPX files" creator="based on cycle.travel" xsi:schemaLocation="http://www.topografix.com/GPX/1/0 http://www.topografix.com/GPX/1/0/gpx.xsd">
   <trk>
-    <name>18_merged_gpx_files_2026-03-05T20:15:30.gpx</name>
+    <name>Pérégrination Ardéchoise</name>
     <trkseg>
       <trkpt lat="46.20157" lon="6.14636"/>
       <trkpt lat="46.20133" lon="6.14672"/>

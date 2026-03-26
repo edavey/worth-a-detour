@@ -64,7 +64,7 @@ RSpec.describe "Routes", type: :request do
       get route_path(route)
 
       expect(response).to have_http_status(:success)
-      expect(response.body).to include(route.name)
+      expect(Capybara.string(response.body)).to have_content(route.name)
     end
   end
 end
