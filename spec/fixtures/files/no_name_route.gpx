@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<gpx version="1.0" creator="test"
+  xmlns="http://www.topografix.com/GPX/1/0">
+  <trk>
+    <trkseg>
+      <trkpt lat="51.5" lon="-2.5" />
+      <trkpt lat="51.6" lon="-2.6" />
+      <trkpt lat="51.7" lon="-2.7" />
+    </trkseg>
+  </trk>
+</gpx>

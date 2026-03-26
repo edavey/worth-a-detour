@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<gpx version="1.0" creator="test"
+  xmlns="http://www.topografix.com/GPX/1/0">
+  <trk>
+    <name>Route with Elevation</name>
+    <trkseg>
+      <trkpt lat="51.5" lon="-2.5">
+        <ele>100</ele>
+      </trkpt>
+      <trkpt lat="51.6" lon="-2.6">
+        <ele>150</ele>
+      </trkpt>
+      <trkpt lat="51.7" lon="-2.7">
+        <ele>120</ele>
+      </trkpt>
+      <trkpt lat="51.8" lon="-2.8">
+        <ele>200</ele>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>
