@@ -159,6 +159,7 @@ GEM
     erubi (1.13.1)
     et-orbi (1.4.0)
       tzinfo
+    exifr (1.5.1)
     ffi (1.17.3-aarch64-linux-gnu)
     ffi (1.17.3-aarch64-linux-musl)
     ffi (1.17.3-arm-linux-gnu)
@@ -498,6 +499,7 @@ DEPENDENCIES
   cucumber-rails
   database_cleaner-active_record
   debug
+  exifr
   haml-rails
   image_processing (~> 1.2)
   importmap-rails

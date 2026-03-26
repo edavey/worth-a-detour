@@ -12,6 +12,32 @@
         %dt Elevation Gain
         %dd= "#{@route.elevation_in_meters} m"
 
+  - photo_markers = @route.photos.map { |p| { lat: p.latitude.to_f, lng: p.longitude.to_f, title: p.title } }
   #map.route-map{ data: { controller: "map",
                           "map-coordinates-value": @route.coordinates.to_json,
-                          "map-bounds-value": @route.bounds.to_json } }
+                          "map-bounds-value": @route.bounds.to_json,
+                          "map-markers-value": photo_markers.to_json } }
+
+  %section.photo-upload
+    %h2 Add a Photo
+
+    - if @photo&.errors&.any?
+      .error-messages{ role: "alert" }
+        %h3= "#{pluralize(@photo.errors.count, 'error')} prevented this photo from being uploaded:"
+        %ul
+          - @photo.errors.full_messages.each do |message|
+            %li= message
+
+    = form_with model: [@route, @photo || Photo.new], local: true, html: { class: "upload-form" } do |f|
+      .form-group
+        = f.label :title, "Title (optional)"
+        = f.text_field :title, class: "text-input", "aria-describedby": "title-help"
+        %p.help-text#title-help Give your photo a descriptive title.
+
+      .form-group
+        = f.label :image, "Photo"
+        = f.file_field :image, accept: "image/jpeg,image/png,image/gif,image/webp", class: "file-input", "aria-describedby": "image-help"
+        %p.help-text#image-help Upload a photo with GPS coordinates in its EXIF data.
+
+      .form-actions
+        = f.submit "Upload Photo", class: "btn btn-primary"

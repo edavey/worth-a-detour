@@ -5,13 +5,17 @@ import L from "leaflet"
 export default class extends Controller {
   static values = {
     coordinates: Array,
-    bounds: Array
+    bounds: Array,
+    markers: Array,
+    center: Array,
+    zoom: { type: Number, default: 13 }
   }
 
   connect() {
     this.initializeMap()
     this.drawRoute()
-    this.fitToBounds()
+    this.addMarkers()
+    this.setViewOrFitBounds()
   }
 
   initializeMap() {
@@ -35,16 +39,46 @@ export default class extends Controller {
     }).addTo(this.map)
   }
 
-  fitToBounds() {
-    if (!this.hasBoundsValue || this.boundsValue.length !== 2) {
-      // Default to a reasonable view if no bounds
-      this.map.setView([51.505, -0.09], 13)
+  addMarkers() {
+    if (!this.hasMarkersValue || this.markersValue.length === 0) {
       return
     }
 
-    this.map.fitBounds(this.boundsValue, {
-      padding: [20, 20]
+    this.markersValue.forEach(marker => {
+      const m = L.marker([marker.lat, marker.lng]).addTo(this.map)
+      if (marker.title) {
+        m.bindPopup(marker.title)
+      }
     })
+  }
+
+  setViewOrFitBounds() {
+    // If we have explicit center, use that
+    if (this.hasCenterValue && this.centerValue.length === 2) {
+      this.map.setView(this.centerValue, this.zoomValue)
+      return
+    }
+
+    // If we have bounds, fit to them
+    if (this.hasBoundsValue && this.boundsValue.length === 2) {
+      this.map.fitBounds(this.boundsValue, {
+        padding: [20, 20]
+      })
+      return
+    }
+
+    // If we have markers, fit to their bounds
+    if (this.hasMarkersValue && this.markersValue.length > 0) {
+      const markerBounds = this.markersValue.map(m => [m.lat, m.lng])
+      this.map.fitBounds(markerBounds, {
+        padding: [20, 20],
+        maxZoom: 15
+      })
+      return
+    }
+
+    // Default view
+    this.map.setView([51.505, -0.09], this.zoomValue)
   }
 
   disconnect() {

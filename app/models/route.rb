@@ -3,6 +3,8 @@
 class Route < ApplicationRecord
   class InvalidGpxError < StandardError; end
 
+  has_many :photos, dependent: :nullify
+
   validates :name, presence: true
   validates :geometry, presence: true
   validates :gpx_data, presence: true
