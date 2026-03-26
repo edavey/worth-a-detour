@@ -13,10 +13,25 @@
         %dd= "#{@route.elevation_in_meters} m"
 
   - photo_markers = @route.photos.map { |p| { lat: p.latitude.to_f, lng: p.longitude.to_f, title: p.title, thumbnail_url: p.thumbnail_url, large_url: p.large_url } }
-  #map.route-map{ data: { controller: "map",
+  .route-content{ data: { controller: "map",
+                          "map-pois-url-value": pois_route_path(@route),
                           "map-coordinates-value": @route.coordinates.to_json,
                           "map-bounds-value": @route.bounds.to_json,
                           "map-markers-value": photo_markers.to_json } }
+    #map.route-map{ data: { "map-target": "mapElement" } }
+
+    %section.poi-section
+      %h2 Points of Interest
+      .poi-controls
+        %button.btn.btn-secondary{ type: "button",
+                                    data: { "map-target": "poiButton", action: "click->map#fetchPois" },
+                                    disabled: true }
+          Suggest Points of Interest
+        %p.poi-zoom-message{ data: { "map-target": "zoomMessage" } }
+          Zoom in to enable POI suggestions (zoom level 10+)
+
+      %aside.poi-panel{ data: { "map-target": "poiPanel" }, "aria-label": "Points of Interest" }
+        %ul.poi-list{ data: { "map-target": "poiList" } }
 
   %section.photo-upload
     %h2 Add a Photo

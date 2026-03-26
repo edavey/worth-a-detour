@@ -1,6 +1,9 @@
 Rails.application.routes.draw do
   resources :routes, only: [ :new, :create, :show ] do
     resources :photos, only: [ :create ]
+    member do
+      get :pois
+    end
   end
 
   root "routes#new"

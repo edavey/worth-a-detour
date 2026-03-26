@@ -47,11 +47,11 @@ Then("the map should be centred on the route") do
   # Verify the map has been fitted to bounds by checking it's not at the default location
   # We do this by checking the map container has the expected data attributes
   # and that the Leaflet map has been initialized with bounds
-  map_element = find("#map.route-map")
+  map_container = find(".route-content")
 
   # The map should have coordinates and bounds data
-  expect(map_element["data-map-coordinates-value"]).to be_present
-  expect(map_element["data-map-bounds-value"]).to be_present
+  expect(map_container["data-map-coordinates-value"]).to be_present
+  expect(map_container["data-map-bounds-value"]).to be_present
 
   # Verify the map is showing tiles (meaning it has a valid center/zoom)
   expect(page).to have_css(".leaflet-tile-loaded", minimum: 1, wait: 10)

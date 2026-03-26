@@ -1,5 +1,53 @@
 # Progress Journal
 
+## 2026-03-26 (Afternoon - POI feature complete)
+
+### What we did
+- **POI suggestions feature complete**:
+  - PoiService to fetch POIs from Overpass API with Redis caching (24hr expiry)
+  - RoutesController#pois endpoint returning JSON with POI data
+  - Stimulus map controller extended for POI functionality:
+    - Zoom tracking with button enable/disable at zoom level 10+
+    - Fetch POIs for visible viewport bounds
+    - Display POI markers (orange) distinct from photo markers (blue)
+    - Popup with name, category, and OpenStreetMap link
+    - POI list panel updates
+  - Full Cucumber acceptance tests (4 scenarios, 22 steps)
+
+- **Key components**:
+  - `PoiService#fetch_pois(bounds)` - queries Overpass API, caches in Redis
+  - `RoutesController#pois` - JSON endpoint with bounds validation
+  - `map_controller.js` - extended with POI targets, zoom tracking, marker display
+  - POI section with button, zoom message, and results panel
+
+- **UI improvements**:
+  - Moved POI controls out of map container to own section (was hidden behind map)
+  - Restructured view: `.route-content` wrapper contains map and POI section
+  - POI section styled with background, proper spacing
+
+### Discoveries
+- **Stimulus targets must be inside controller element** - moved controller to parent `.route-content`
+- **Capybara visibility** - Leaflet divIcon markers need `visible: :all` for checks
+- **WebMock for Cucumber** - need `require 'webmock/cucumber'` and `allow_localhost: true`
+- **Leaflet map reference** - stored at `element._leaflet_map` for test access
+- **Zoom events** - must manually fire `zoomend` after `setZoom()` in tests
+
+### All tests passing
+- 56 RSpec examples (Route, Photo, PoiService, request specs)
+- 10 Cucumber scenarios (52 steps)
+
+### POI feature complete!
+
+Users can now:
+- View the route on the map
+- Zoom in to level 10+ to enable POI suggestions
+- Click "Suggest Points of Interest" to fetch nearby POIs
+- See POI markers (orange) on the map
+- Click markers to see name, category, and OSM link
+- View POI list in the aside panel
+
+---
+
 ## 2026-03-26 (Afternoon - Photo feature)
 
 ### What we did

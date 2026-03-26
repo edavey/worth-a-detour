@@ -31,4 +31,34 @@ class RoutesController < ApplicationController
   def show
     @route = Route.find(params[:id])
   end
+
+  def pois
+    @route = Route.find(params[:id])
+
+    bounds = extract_bounds
+    return render_bounds_error unless bounds
+
+    pois = PoiService.new.fetch_pois(bounds)
+    render json: { pois: pois }
+  rescue PoiService::ApiError => e
+    render json: { error: e.message }, status: :service_unavailable
+  end
+
+  private
+
+  def extract_bounds
+    required = %i[south west north east]
+    return nil unless required.all? { |key| params[key].present? }
+
+    {
+      south: params[:south].to_f,
+      west: params[:west].to_f,
+      north: params[:north].to_f,
+      east: params[:east].to_f
+    }
+  end
+
+  def render_bounds_error
+    render json: { error: "Missing required bounds parameters (south, west, north, east)" }, status: :bad_request
+  end
 end

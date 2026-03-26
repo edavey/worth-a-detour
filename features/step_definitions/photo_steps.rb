@@ -55,8 +55,8 @@ end
 
 Then("the photo marker should be at the correct GPS location") do
   # The marker should be present and the map data should include marker coordinates
-  map_element = find("#map")
-  expect(map_element["data-map-markers-value"]).to be_present
+  map_container = find(".route-content")
+  expect(map_container["data-map-markers-value"]).to be_present
 end
 
 Then("I should see photo markers on the map") do

@@ -29,6 +29,14 @@ We are building a prototype/proof of concept in a single day as part of a hackda
 - **Initial categories** (mapping to OSM tags): castle, museum, viewpoint, monument, archaeological_site, artwork
 - Future expansion may include: art gallery, botanical garden, arboretum, stately home, National Trust property, site of natural beauty, architecturally significant building, bridge, historic event location
 
+#### POI UI/UX
+- **Trigger**: "Suggest Points of Interest" button below the map
+- **Scope**: POIs are fetched based on the **visible portion of the route** in the current viewport
+- **Zoom limit**: POI fetching only available at **zoom level 10 or higher** (more zoomed in) to avoid impractically large queries
+- **Display**: POIs shown in an aside element and as **distinctly coloured markers** on the map
+- **Marker popups**: Show name, category, and link to OpenStreetMap
+- **Caching**: POI results cached in **Redis** to be polite to the Overpass API
+
 ### Authentication
 - **No authentication** for this prototype - single-user mode, all data is public
 
@@ -55,7 +63,8 @@ We are building a prototype/proof of concept in a single day as part of a hackda
 	- we won't worry about deployment for now, we'll focus on local development 
 
 - Postgres with PostGIS in a Docker container, managed via **docker-compose.yml**
+- **Redis** in a Docker container for caching (Overpass API responses)
 
 ## Current Task
 
-Please set up the Rails project in the current directory using the architecture / framework choices described above.
+Implement POI suggestions feature using Overpass API with Redis caching.
