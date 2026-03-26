@@ -1,0 +1,137 @@
+# frozen_string_literal: true
+
+require "rails_helper"
+
+RSpec.describe PoiService do
+  let(:bounds) { { south: 51.4, west: -2.7, north: 51.5, east: -2.5 } }
+  let(:service) { described_class.new }
+
+  describe "#fetch_pois" do
+    let(:overpass_response) do
+      {
+        "elements" => [
+          {
+            "type" => "node",
+            "id" => 123456,
+            "lat" => 51.45,
+            "lon" => -2.6,
+            "tags" => {
+              "name" => "Chepstow Castle",
+              "historic" => "castle"
+            }
+          },
+          {
+            "type" => "node",
+            "id" => 789012,
+            "lat" => 51.48,
+            "lon" => -2.55,
+            "tags" => {
+              "name" => "Tintern Abbey",
+              "historic" => "monument"
+            }
+          }
+        ]
+      }
+    end
+
+    before do
+      stub_request(:post, "https://overpass-api.de/api/interpreter")
+        .to_return(
+          status: 200,
+          body: overpass_response.to_json,
+          headers: { "Content-Type" => "application/json" }
+        )
+    end
+
+    it "returns an array of POI hashes" do
+      pois = service.fetch_pois(bounds)
+
+      expect(pois).to be_an(Array)
+      expect(pois.length).to eq(2)
+    end
+
+    it "extracts POI attributes correctly" do
+      pois = service.fetch_pois(bounds)
+      castle = pois.find { |p| p[:name] == "Chepstow Castle" }
+
+      expect(castle).to include(
+        id: 123456,
+        name: "Chepstow Castle",
+        lat: 51.45,
+        lon: -2.6,
+        category: "castle"
+      )
+    end
+
+    it "includes OSM URL for each POI" do
+      pois = service.fetch_pois(bounds)
+      castle = pois.find { |p| p[:name] == "Chepstow Castle" }
+
+      expect(castle[:osm_url]).to eq("https://www.openstreetmap.org/node/123456")
+    end
+
+    it "caches results" do
+      # Use memory store for this test
+      allow(Rails).to receive(:cache).and_return(ActiveSupport::Cache::MemoryStore.new)
+
+      service.fetch_pois(bounds)
+      service.fetch_pois(bounds)
+
+      expect(WebMock).to have_requested(:post, "https://overpass-api.de/api/interpreter").once
+    end
+
+    context "when the API returns an error" do
+      before do
+        stub_request(:post, "https://overpass-api.de/api/interpreter")
+          .to_return(status: 429, body: "Rate limited")
+      end
+
+      it "raises a PoiService::ApiError" do
+        expect { service.fetch_pois(bounds) }.to raise_error(PoiService::ApiError)
+      end
+    end
+
+    context "when the API times out" do
+      before do
+        stub_request(:post, "https://overpass-api.de/api/interpreter")
+          .to_timeout
+      end
+
+      it "raises a PoiService::ApiError" do
+        expect { service.fetch_pois(bounds) }.to raise_error(PoiService::ApiError)
+      end
+    end
+  end
+
+  describe "#build_query" do
+    it "includes all POI categories" do
+      query = service.send(:build_query, bounds)
+
+      expect(query).to include('"historic"="castle"')
+      expect(query).to include('"tourism"="museum"')
+      expect(query).to include('"tourism"="viewpoint"')
+      expect(query).to include('"historic"="monument"')
+      expect(query).to include('"historic"="archaeological_site"')
+      expect(query).to include('"tourism"="artwork"')
+    end
+
+    it "includes the bounding box" do
+      query = service.send(:build_query, bounds)
+
+      expect(query).to include("51.4,-2.7,51.5,-2.5")
+    end
+  end
+
+  describe "POI categories" do
+    it "defines the expected categories" do
+      expect(described_class::CATEGORIES).to contain_exactly(
+        { tag: "historic", value: "castle" },
+        { tag: "tourism", value: "museum" },
+        { tag: "tourism", value: "viewpoint" },
+        { tag: "historic", value: "monument" },
+        { tag: "historic", value: "archaeological_site" },
+        { tag: "tourism", value: "artwork" }
+      )
+    end
+  end
+end

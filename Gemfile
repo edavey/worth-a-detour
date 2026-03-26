@@ -51,6 +51,9 @@ gem "shrine"
 # EXIF metadata extraction for photos
 gem "exifr"
 
+# Redis for caching
+gem "redis"
+
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
@@ -82,6 +85,9 @@ group :test do
 
   # RSpec matchers for validations, associations, etc.
   gem "shoulda-matchers"
+
+  # HTTP request stubbing
+  gem "webmock"
 end
 
 group :development do
