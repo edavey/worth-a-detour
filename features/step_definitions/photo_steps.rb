@@ -64,6 +64,16 @@ Then("I should see photo markers on the map") do
   expect(page).to have_css(".leaflet-marker-icon", minimum: 1, visible: :all, wait: 10)
 end
 
+Then("I should be able to reveal a thumbnail of the photo") do
+  # Click on the marker to open the popup
+  marker = find(".leaflet-marker-icon", visible: :all, match: :first)
+  marker.click
+
+  # Wait for popup with thumbnail to appear
+  expect(page).to have_css(".leaflet-popup", wait: 10)
+  expect(page).to have_css(".photo-popup-thumbnail", wait: 10)
+end
+
 # Error assertions
 
 Then("I should see an error message about missing GPS data") do

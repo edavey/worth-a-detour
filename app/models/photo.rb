@@ -17,6 +17,8 @@ class Photo < ApplicationRecord
     numericality: { greater_than_or_equal_to: -180, less_than_or_equal_to: 180,
                     message: "must be between -180 and 180" }
 
+  before_save :generate_derivatives
+
   # Creates a Photo from an uploaded file, extracting GPS coordinates from EXIF
   # @param file [File, ActionDispatch::Http::UploadedFile] the image file
   # @param title [String, nil] optional title for the photo
@@ -42,6 +44,18 @@ class Photo < ApplicationRecord
     [ latitude.to_f, longitude.to_f ]
   end
 
+  # Returns the URL for the thumbnail derivative
+  # @return [String, nil] URL to thumbnail image
+  def thumbnail_url
+    image_derivatives[:thumbnail]&.url
+  end
+
+  # Returns the URL for the large derivative
+  # @return [String, nil] URL to large image
+  def large_url
+    image_derivatives[:large]&.url
+  end
+
   class << self
     private
 
@@ -56,5 +70,11 @@ class Photo < ApplicationRecord
     ensure
       io.rewind if io.respond_to?(:rewind)
     end
+  end
+
+  private
+
+  def generate_derivatives
+    image_attacher.create_derivatives if image_attacher.cached?
   end
 end

@@ -77,4 +77,32 @@ RSpec.describe Photo, type: :model do
       expect(photo.coordinates).to eq([ 51.45, -2.62 ])
     end
   end
+
+  describe "image derivatives" do
+    let(:photo) { build_photo }
+
+    before { photo.save! }
+
+    it "generates a thumbnail derivative" do
+      expect(photo.image_derivatives[:thumbnail]).to be_present
+    end
+
+    it "generates a large derivative" do
+      expect(photo.image_derivatives[:large]).to be_present
+    end
+
+    describe "#thumbnail_url" do
+      it "returns the URL to the thumbnail" do
+        expect(photo.thumbnail_url).to be_present
+        expect(photo.thumbnail_url).to start_with("/uploads/")
+      end
+    end
+
+    describe "#large_url" do
+      it "returns the URL to the large version" do
+        expect(photo.large_url).to be_present
+        expect(photo.large_url).to start_with("/uploads/")
+      end
+    end
+  end
 end

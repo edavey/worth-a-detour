@@ -12,7 +12,7 @@
         %dt Elevation Gain
         %dd= "#{@route.elevation_in_meters} m"
 
-  - photo_markers = @route.photos.map { |p| { lat: p.latitude.to_f, lng: p.longitude.to_f, title: p.title } }
+  - photo_markers = @route.photos.map { |p| { lat: p.latitude.to_f, lng: p.longitude.to_f, title: p.title, thumbnail_url: p.thumbnail_url, large_url: p.large_url } }
   #map.route-map{ data: { controller: "map",
                           "map-coordinates-value": @route.coordinates.to_json,
                           "map-bounds-value": @route.bounds.to_json,

@@ -518,3 +518,27 @@ label {
 .has-error .form-label {
   color: var(--color-error);
 }
+
+/* ==========================================================================
+   Modules: Photo Popup
+   ========================================================================== */
+
+.photo-popup-link {
+  display: block;
+}
+
+.photo-popup-thumbnail {
+  width: 100%;
+  max-width: 200px;
+  height: auto;
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--space-xs);
+}
+
+.photo-popup-title {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--color-text);
+  text-align: center;
+}

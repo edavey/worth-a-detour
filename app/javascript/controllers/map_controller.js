@@ -46,10 +46,31 @@ export default class extends Controller {
 
     this.markersValue.forEach(marker => {
       const m = L.marker([marker.lat, marker.lng]).addTo(this.map)
-      if (marker.title) {
-        m.bindPopup(marker.title)
+      const popupContent = this.buildPopupContent(marker)
+      if (popupContent) {
+        m.bindPopup(popupContent, { maxWidth: 250 })
       }
     })
+  }
+
+  buildPopupContent(marker) {
+    const parts = []
+
+    if (marker.thumbnail_url) {
+      const largeUrl = marker.large_url || marker.thumbnail_url
+      parts.push(
+        `<a href="${largeUrl}" target="_blank" class="photo-popup-link">` +
+        `<img src="${marker.thumbnail_url}" alt="${marker.title || 'Photo'}" ` +
+        `class="photo-popup-thumbnail" loading="lazy" />` +
+        `</a>`
+      )
+    }
+
+    if (marker.title) {
+      parts.push(`<p class="photo-popup-title">${marker.title}</p>`)
+    }
+
+    return parts.length > 0 ? parts.join('') : null
   }
 
   setViewOrFitBounds() {

@@ -10,6 +10,7 @@ Feature: Photo upload
     When I upload a photo with EXIF GPS data
     Then I should see the photo displayed on the map
     And the photo marker should be at the correct GPS location
+    And I should be able to reveal a thumbnail of the photo
 
   @javascript
   Scenario: Viewing photos on a route map
