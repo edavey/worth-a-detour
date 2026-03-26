@@ -1,0 +1,27 @@
+/*
+ * SMACSS-inspired CSS Architecture
+ * =================================
+ *
+ * Base:    Default styles for HTML elements (resets, typography, colors)
+ * Layout:  Major structural components (header, footer, main content area)
+ * Modules: Reusable, modular components (cards, buttons, forms)
+ * State:   Styles for different states (is-active, is-hidden, is-loading)
+ *
+ * Import order matters - base first, then layout, modules, and state.
+ */
+
+/* Base */
+@import "base/reset.css";
+@import "base/typography.css";
+@import "base/variables.css";
+
+/* Layout */
+@import "layout/structure.css";
+
+/* Modules */
+@import "modules/buttons.css";
+@import "modules/forms.css";
+@import "modules/map.css";
+
+/* State */
+@import "state/state.css";

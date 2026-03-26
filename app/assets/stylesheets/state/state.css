@@ -1,0 +1,49 @@
+/* State styles */
+
+/* Hidden state */
+.is-hidden {
+  display: none !important;
+}
+
+/* Visually hidden (accessible to screen readers) */
+.is-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Loading state */
+.is-loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Active/selected state */
+.is-active {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* Disabled state */
+.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
+/* Error state */
+.has-error .form-input,
+.has-error .form-select,
+.has-error .form-textarea {
+  border-color: var(--color-error);
+}
+
+.has-error .form-label {
+  color: var(--color-error);
+}
