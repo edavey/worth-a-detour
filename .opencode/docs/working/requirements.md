@@ -65,6 +65,22 @@ We are building a prototype/proof of concept in a single day as part of a hackda
 - Postgres with PostGIS in a Docker container, managed via **docker-compose.yml**
 - **Redis** in a Docker container for caching (Overpass API responses)
 
-## Current Task
+## Backlog / Future improvements
 
-Implement POI suggestions feature using Overpass API with Redis caching.
+### High priority
+- **Review Stimulus controller patterns** - The map_controller.js builds HTML fragments in JavaScript (e.g., marker popups, POI list items). This works but feels a bit gross. Consider:
+  - Using Turbo Frames to render HTML server-side
+  - Template literals or a micro-templating approach
+  - Stimulus "outlets" to communicate between controllers
+  - Whether the current approach is actually fine for this use case
+
+- **Retry with exponential backoff** - PoiService has fallback endpoints but no retry logic for transient failures
+
+### Medium priority
+- **More POI categories** - art gallery, botanical garden, stately home, National Trust, sites of natural beauty
+- **POI filtering UI** - let users filter by category
+- **Route editing** - trim routes, combine routes
+
+### Low priority
+- **Authentication** - if this becomes multi-user
+- **Deployment** - containerise for production

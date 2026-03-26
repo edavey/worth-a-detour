@@ -1,5 +1,52 @@
 # Progress Journal
 
+## 2026-03-26 (Evening - POI improvements)
+
+### What we did
+- **Investigated missing POI** - St Briavels Castle (important Norman castle, now YHA hostel):
+  - Queried Overpass API directly to understand OSM tagging
+  - Discovered castle is tagged `historic=ruins` + `ruins=castle`, not `historic=castle`
+  - Also tagged as `tourism=hostel` (its current use)
+
+- **Expanded POI categories** (commit `5a8c35e`):
+  - Added `historic=ruins` - captures castles like St Briavels
+  - Added `historic=memorial` - war memorials etc (13 in test area)
+  - Added `historic=manor` - manor houses
+  - Added `historic=milestone` - historic road milestones
+
+- **Unnamed POI handling**:
+  - POIs without `name` tag now display as "Unnamed viewpoint" etc
+  - Previously filtered out - now included with fallback label
+
+- **De-duplication** (same feature mapped multiple ways):
+  - POIs with same name within 100m are de-duplicated
+  - Prefers historic tags over tourism (so ruins beats hostel)
+  - Uses Haversine formula for accurate distance
+
+- **Fallback Overpass endpoints** (commit `fdeaff1`):
+  - Primary: `overpass-api.de`
+  - Fallback 1: `overpass.private.coffee`
+  - Fallback 2: `maps.mail.ru`
+  - 429 rate limit fails immediately (shared limits)
+  - 5xx and connection errors trigger fallback
+  - Logs warnings when falling back
+
+### Git commits this session
+```
+fdeaff1 Add fallback Overpass API endpoints for reliability
+5a8c35e Expand POI categories and add de-duplication
+```
+
+### All tests passing
+- 68 RSpec examples
+- 10 Cucumber scenarios (52 steps)
+
+### Backlog
+- Retry with exponential backoff (deferred)
+- Review Stimulus controller patterns - HTML fragments in JS feel a bit gross
+
+---
+
 ## 2026-03-26 (Afternoon - POI feature complete)
 
 ### What we did
