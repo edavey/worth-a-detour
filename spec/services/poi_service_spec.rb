@@ -213,25 +213,116 @@ RSpec.describe PoiService do
       expect(WebMock).to have_requested(:post, "https://overpass-api.de/api/interpreter").once
     end
 
-    context "when the API returns an error" do
+    context "when the API returns a rate limit error" do
       before do
+        # 429 should not trigger fallback - all endpoints likely share rate limits
         stub_request(:post, "https://overpass-api.de/api/interpreter")
           .to_return(status: 429, body: "Rate limited")
       end
 
-      it "raises a PoiService::ApiError" do
-        expect { service.fetch_pois(bounds) }.to raise_error(PoiService::ApiError)
+      it "raises a PoiService::ApiError without trying fallbacks" do
+        expect { service.fetch_pois(bounds) }.to raise_error(PoiService::ApiError, /429/)
       end
     end
 
-    context "when the API times out" do
+    context "when the primary endpoint times out" do
+      let(:overpass_response) do
+        {
+          "elements" => [
+            {
+              "type" => "node",
+              "id" => 123456,
+              "lat" => 51.45,
+              "lon" => -2.6,
+              "tags" => {
+                "name" => "Chepstow Castle",
+                "historic" => "castle"
+              }
+            }
+          ]
+        }
+      end
+
       before do
         stub_request(:post, "https://overpass-api.de/api/interpreter")
           .to_timeout
+
+        stub_request(:post, "https://overpass.private.coffee/api/interpreter")
+          .to_return(
+            status: 200,
+            body: overpass_response.to_json,
+            headers: { "Content-Type" => "application/json" }
+          )
+      end
+
+      it "falls back to the secondary endpoint" do
+        pois = service.fetch_pois(bounds)
+
+        expect(pois.length).to eq(1)
+        expect(pois.first[:name]).to eq("Chepstow Castle")
+      end
+    end
+
+    context "when the primary endpoint fails but fallback succeeds" do
+      let(:overpass_response) do
+        {
+          "elements" => [
+            {
+              "type" => "node",
+              "id" => 123456,
+              "lat" => 51.45,
+              "lon" => -2.6,
+              "tags" => {
+                "name" => "Chepstow Castle",
+                "historic" => "castle"
+              }
+            }
+          ]
+        }
+      end
+
+      before do
+        stub_request(:post, "https://overpass-api.de/api/interpreter")
+          .to_return(status: 503, body: "Service Unavailable")
+
+        stub_request(:post, "https://overpass.private.coffee/api/interpreter")
+          .to_return(
+            status: 200,
+            body: overpass_response.to_json,
+            headers: { "Content-Type" => "application/json" }
+          )
+      end
+
+      it "falls back to the secondary endpoint" do
+        pois = service.fetch_pois(bounds)
+
+        expect(pois.length).to eq(1)
+        expect(pois.first[:name]).to eq("Chepstow Castle")
+      end
+
+      it "logs the fallback" do
+        allow(Rails.logger).to receive(:warn)
+
+        service.fetch_pois(bounds)
+
+        expect(Rails.logger).to have_received(:warn).with(/Falling back/)
+      end
+    end
+
+    context "when all endpoints fail" do
+      before do
+        stub_request(:post, "https://overpass-api.de/api/interpreter")
+          .to_return(status: 503, body: "Service Unavailable")
+
+        stub_request(:post, "https://overpass.private.coffee/api/interpreter")
+          .to_return(status: 503, body: "Service Unavailable")
+
+        stub_request(:post, "https://maps.mail.ru/osm/tools/overpass/api/interpreter")
+          .to_return(status: 503, body: "Service Unavailable")
       end
 
       it "raises a PoiService::ApiError" do
-        expect { service.fetch_pois(bounds) }.to raise_error(PoiService::ApiError)
+        expect { service.fetch_pois(bounds) }.to raise_error(PoiService::ApiError, /All Overpass API endpoints failed/)
       end
     end
   end

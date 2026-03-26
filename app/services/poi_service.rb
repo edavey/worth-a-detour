@@ -6,8 +6,14 @@ require "json"
 class PoiService
   class ApiError < StandardError; end
 
-  # Overpass API endpoint - implementation detail, not exposed in public interface
-  OVERPASS_API_URL = "https://overpass-api.de/api/interpreter"
+  # Overpass API endpoints - will try in order if one fails
+  # All use the same API/query format, just different hosts
+  OVERPASS_ENDPOINTS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter"
+  ].freeze
+
   CACHE_EXPIRY = 24.hours
 
   # Distance threshold for de-duplicating POIs with the same name (in meters)
@@ -108,22 +114,45 @@ class PoiService
   end
 
   def execute_query(query, bounds)
-    uri = URI(OVERPASS_API_URL)
     area_km2 = calculate_area_km2(bounds)
+    last_error = nil
 
-    Rails.logger.info("[POI Request] area=#{area_km2.round(1)}km² endpoint=#{uri.host}")
+    OVERPASS_ENDPOINTS.each_with_index do |endpoint, index|
+      uri = URI(endpoint)
 
-    response = Net::HTTP.post_form(uri, { "data" => query })
+      Rails.logger.info("[POI Request] area=#{area_km2.round(1)}km² endpoint=#{uri.host}")
 
-    unless response.is_a?(Net::HTTPSuccess)
-      log_error_response(response)
-      raise ApiError, "Overpass API returned #{response.code}: #{response.message}"
+      begin
+        response = Net::HTTP.post_form(uri, { "data" => query })
+
+        if response.is_a?(Net::HTTPSuccess)
+          return response.body
+        end
+
+        # Rate limiting (429) - don't try other endpoints, they likely share limits
+        if response.code == "429"
+          log_error_response(response)
+          raise ApiError, "Overpass API returned #{response.code}: #{response.message}"
+        end
+
+        # Other errors - log and try next endpoint
+        log_error_response(response)
+        last_error = "#{endpoint}: HTTP #{response.code}"
+
+        if index < OVERPASS_ENDPOINTS.length - 1
+          Rails.logger.warn("[POI Fallback] Falling back to next endpoint after #{uri.host} failed")
+        end
+      rescue Net::OpenTimeout, Net::ReadTimeout, Errno::ECONNREFUSED => e
+        Rails.logger.error("[POI Error] Connection failed: #{e.class} - #{e.message}")
+        last_error = "#{endpoint}: #{e.message}"
+
+        if index < OVERPASS_ENDPOINTS.length - 1
+          Rails.logger.warn("[POI Fallback] Falling back to next endpoint after #{uri.host} connection error")
+        end
+      end
     end
 
-    response.body
-  rescue Net::OpenTimeout, Net::ReadTimeout, Errno::ECONNREFUSED => e
-    Rails.logger.error("[POI Error] Connection failed: #{e.class} - #{e.message}")
-    raise ApiError, "Overpass API connection error: #{e.message}"
+    raise ApiError, "All Overpass API endpoints failed. Last error: #{last_error}"
   end
 
   def log_error_response(response)
