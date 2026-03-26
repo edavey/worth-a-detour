@@ -33,3 +33,14 @@
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
+# Ignore uploaded files
+/public/uploads
+
+# Ignore IDE and OS files
+.DS_Store
+.idea/
+.obsidian/
+
+# Ignore temp/generated files
+.spec
+
