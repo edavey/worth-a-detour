@@ -10,13 +10,21 @@ class PoiService
   OVERPASS_API_URL = "https://overpass-api.de/api/interpreter"
   CACHE_EXPIRY = 24.hours
 
-  # POI categories matching requirements: cultural, historical, social
+  # Distance threshold for de-duplicating POIs with the same name (in meters)
+  DEDUP_DISTANCE_THRESHOLD = 100
+
+  # POI categories matching requirements: cultural, historical, social, landscape
+  # Order matters for category priority - earlier categories are preferred
   CATEGORIES = [
     { tag: "historic", value: "castle" },
-    { tag: "tourism", value: "museum" },
-    { tag: "tourism", value: "viewpoint" },
+    { tag: "historic", value: "ruins" },
     { tag: "historic", value: "monument" },
     { tag: "historic", value: "archaeological_site" },
+    { tag: "historic", value: "memorial" },
+    { tag: "historic", value: "manor" },
+    { tag: "historic", value: "milestone" },
+    { tag: "tourism", value: "museum" },
+    { tag: "tourism", value: "viewpoint" },
     { tag: "tourism", value: "artwork" }
   ].freeze
 
@@ -148,8 +156,6 @@ class PoiService
     data = JSON.parse(body)
 
     pois = data["elements"].filter_map do |element|
-      next unless element["tags"]&.key?("name")
-
       # Nodes have lat/lon directly; ways/relations have them under 'center'
       lat = element["lat"] || element.dig("center", "lat")
       lon = element["lon"] || element.dig("center", "lon")
@@ -157,19 +163,74 @@ class PoiService
       # Skip if we couldn't determine coordinates
       next unless lat && lon
 
+      category = extract_category(element["tags"])
+      name = element["tags"]["name"] || "Unnamed #{category}"
+
       {
         id: element["id"],
-        name: element["tags"]["name"],
+        name: name,
         lat: lat,
         lon: lon,
-        category: extract_category(element["tags"]),
-        osm_url: "https://www.openstreetmap.org/#{element['type']}/#{element['id']}"
+        category: category,
+        osm_url: "https://www.openstreetmap.org/#{element['type']}/#{element['id']}",
+        # Store priority for de-duplication (lower = better)
+        _category_priority: category_priority(element["tags"])
       }
     end
 
-    Rails.logger.info("[POI Response] #{pois.size} POIs returned (from #{data['elements']&.size || 0} elements)")
+    deduped_pois = deduplicate_pois(pois)
 
-    pois
+    Rails.logger.info("[POI Response] #{deduped_pois.size} POIs returned (from #{data['elements']&.size || 0} elements, #{pois.size} after parsing)")
+
+    # Remove internal priority field before returning
+    deduped_pois.map { |poi| poi.except(:_category_priority) }
+  end
+
+  def deduplicate_pois(pois)
+    # Group by name, then within each group keep only one POI per ~100m area
+    pois.group_by { |poi| poi[:name] }.flat_map do |_name, group|
+      deduplicate_by_proximity(group)
+    end
+  end
+
+  def deduplicate_by_proximity(pois)
+    # Sort by category priority (prefer historic over tourism)
+    sorted = pois.sort_by { |poi| poi[:_category_priority] }
+
+    kept = []
+    sorted.each do |poi|
+      # Check if this POI is too close to any already-kept POI
+      too_close = kept.any? do |existing|
+        distance_meters(poi[:lat], poi[:lon], existing[:lat], existing[:lon]) < DEDUP_DISTANCE_THRESHOLD
+      end
+
+      kept << poi unless too_close
+    end
+
+    kept
+  end
+
+  def distance_meters(lat1, lon1, lat2, lon2)
+    # Haversine formula for distance in meters
+    r = 6371000 # Earth's radius in meters
+    phi1 = lat1 * Math::PI / 180
+    phi2 = lat2 * Math::PI / 180
+    delta_phi = (lat2 - lat1) * Math::PI / 180
+    delta_lambda = (lon2 - lon1) * Math::PI / 180
+
+    a = Math.sin(delta_phi / 2)**2 +
+        Math.cos(phi1) * Math.cos(phi2) * Math.sin(delta_lambda / 2)**2
+    c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+
+    r * c
+  end
+
+  def category_priority(tags)
+    # Return index in CATEGORIES array, or a high number for non-matching
+    CATEGORIES.each_with_index do |cat, index|
+      return index if tags[cat[:tag]] == cat[:value]
+    end
+    999
   end
 
   def extract_category(tags)

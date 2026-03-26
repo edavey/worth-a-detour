@@ -70,6 +70,96 @@ RSpec.describe PoiService do
       expect(castle[:osm_url]).to eq("https://www.openstreetmap.org/node/123456")
     end
 
+    context "when POIs have no name tag" do
+      let(:overpass_response) do
+        {
+          "elements" => [
+            {
+              "type" => "node",
+              "id" => 8035495496,
+              "lat" => 51.7379036,
+              "lon" => -2.641795,
+              "tags" => {
+                "tourism" => "viewpoint"
+              }
+            },
+            {
+              "type" => "node",
+              "id" => 123456,
+              "lat" => 51.45,
+              "lon" => -2.6,
+              "tags" => {
+                "name" => "Chepstow Castle",
+                "historic" => "castle"
+              }
+            }
+          ]
+        }
+      end
+
+      it "includes unnamed POIs with a fallback label" do
+        pois = service.fetch_pois(bounds)
+
+        expect(pois.length).to eq(2)
+      end
+
+      it "uses 'Unnamed <category>' as the name for unnamed POIs" do
+        pois = service.fetch_pois(bounds)
+        viewpoint = pois.find { |p| p[:id] == 8035495496 }
+
+        expect(viewpoint[:name]).to eq("Unnamed viewpoint")
+      end
+
+      it "still uses the actual name for named POIs" do
+        pois = service.fetch_pois(bounds)
+        castle = pois.find { |p| p[:id] == 123456 }
+
+        expect(castle[:name]).to eq("Chepstow Castle")
+      end
+    end
+
+    context "when the same POI appears as multiple OSM elements" do
+      let(:overpass_response) do
+        {
+          "elements" => [
+            {
+              "type" => "way",
+              "id" => 1346485339,
+              "center" => { "lat" => 51.7405, "lon" => -2.6455 },
+              "tags" => {
+                "name" => "St Briavels Castle",
+                "historic" => "ruins",
+                "ruins" => "castle"
+              }
+            },
+            {
+              "type" => "relation",
+              "id" => 18468216,
+              "center" => { "lat" => 51.7406, "lon" => -2.6454 },
+              "tags" => {
+                "name" => "St Briavels Castle",
+                "tourism" => "hostel",
+                "castle_type" => "defensive"
+              }
+            }
+          ]
+        }
+      end
+
+      it "de-duplicates POIs with the same name within 100m" do
+        pois = service.fetch_pois(bounds)
+
+        expect(pois.length).to eq(1)
+        expect(pois.first[:name]).to eq("St Briavels Castle")
+      end
+
+      it "prefers the element with a historic category over tourism" do
+        pois = service.fetch_pois(bounds)
+
+        expect(pois.first[:osm_url]).to include("way/1346485339")
+      end
+    end
+
     context "when POIs are mapped as ways or relations" do
       let(:overpass_response) do
         {
@@ -151,10 +241,14 @@ RSpec.describe PoiService do
       query = service.send(:build_query, bounds)
 
       expect(query).to include('"historic"="castle"')
-      expect(query).to include('"tourism"="museum"')
-      expect(query).to include('"tourism"="viewpoint"')
+      expect(query).to include('"historic"="ruins"')
       expect(query).to include('"historic"="monument"')
       expect(query).to include('"historic"="archaeological_site"')
+      expect(query).to include('"historic"="memorial"')
+      expect(query).to include('"historic"="manor"')
+      expect(query).to include('"historic"="milestone"')
+      expect(query).to include('"tourism"="museum"')
+      expect(query).to include('"tourism"="viewpoint"')
       expect(query).to include('"tourism"="artwork"')
     end
 
@@ -184,10 +278,14 @@ RSpec.describe PoiService do
     it "defines the expected categories" do
       expect(described_class::CATEGORIES).to contain_exactly(
         { tag: "historic", value: "castle" },
-        { tag: "tourism", value: "museum" },
-        { tag: "tourism", value: "viewpoint" },
+        { tag: "historic", value: "ruins" },
         { tag: "historic", value: "monument" },
         { tag: "historic", value: "archaeological_site" },
+        { tag: "historic", value: "memorial" },
+        { tag: "historic", value: "manor" },
+        { tag: "historic", value: "milestone" },
+        { tag: "tourism", value: "museum" },
+        { tag: "tourism", value: "viewpoint" },
         { tag: "tourism", value: "artwork" }
       )
     end
