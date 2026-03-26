@@ -51,7 +51,8 @@
 }
 
 /* File input */
-.form-file {
+.form-file,
+.file-input {
   padding: var(--space-md);
   border: 2px dashed var(--color-border);
   border-radius: var(--radius-md);
@@ -60,6 +61,40 @@
   transition: border-color var(--transition-fast);
 }
 
-.form-file:hover {
+.form-file:hover,
+.file-input:hover {
   border-color: var(--color-primary);
+}
+
+/* Help text */
+.help-text {
+  margin-top: var(--space-xs);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Error messages */
+.error-messages {
+  padding: var(--space-md);
+  margin-bottom: var(--space-lg);
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-md);
+  color: #991b1b;
+}
+
+.error-messages h2 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  margin-bottom: var(--space-sm);
+}
+
+.error-messages ul {
+  list-style: disc;
+  padding-left: var(--space-lg);
+}
+
+/* Form actions */
+.form-actions {
+  margin-top: var(--space-lg);
 }

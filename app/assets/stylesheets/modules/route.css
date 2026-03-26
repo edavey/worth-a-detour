@@ -1,0 +1,52 @@
+/* Route module - Route display styles */
+
+.route-header {
+  margin-bottom: var(--space-lg);
+}
+
+.route-header h1 {
+  margin-bottom: var(--space-sm);
+}
+
+.route-description {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-lg);
+}
+
+/* Route stats */
+.route-stats {
+  display: flex;
+  gap: var(--space-xl);
+  margin-bottom: var(--space-lg);
+  padding: var(--space-md);
+  background-color: var(--color-surface);
+  border-radius: var(--radius-md);
+}
+
+.route-stats dl {
+  display: flex;
+  gap: var(--space-xl);
+  margin: 0;
+}
+
+.route-stats dt {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.route-stats dd {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+/* Mobile: stack stats vertically */
+@media (max-width: 639px) {
+  .route-stats dl {
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+}
