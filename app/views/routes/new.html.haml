@@ -1,0 +1,18 @@
+%main.container{ role: "main" }
+  %h1 Upload a GPX Route
+
+  - if @route.errors.any?
+    .error-messages{ role: "alert" }
+      %h2= "#{pluralize(@route.errors.count, 'error')} prevented this route from being uploaded:"
+      %ul
+        - @route.errors.full_messages.each do |message|
+          %li= message
+
+  = form_with model: @route, local: true, html: { class: "upload-form" } do |f|
+    .form-group
+      = f.label :gpx_file, "GPX File"
+      = f.file_field :gpx_file, accept: ".gpx", class: "file-input", "aria-describedby": "gpx-help"
+      %p.help-text#gpx-help Upload a GPX file from your cycling computer or route planning app.
+
+    .form-actions
+      = f.submit "Upload Route", class: "btn btn-primary"

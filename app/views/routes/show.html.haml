@@ -1,0 +1,17 @@
+%main.container{ role: "main" }
+  %header.route-header
+    %h1= @route.name
+    - if @route.description.present?
+      %p.route-description= @route.description
+
+  .route-stats
+    %dl
+      %dt Distance
+      %dd= "#{@route.distance_in_km} km"
+      - if @route.elevation_in_meters.present? && @route.elevation_in_meters > 0
+        %dt Elevation Gain
+        %dd= "#{@route.elevation_in_meters} m"
+
+  #map.route-map{ data: { controller: "map",
+                          "map-coordinates-value": @route.coordinates.to_json,
+                          "map-bounds-value": @route.bounds.to_json } }
